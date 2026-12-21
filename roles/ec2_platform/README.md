@@ -130,16 +130,23 @@ These tests require an AWS account with the following or similar permissions:
 Role Variables
 --------------
 
-In order to connect to AWS, you will need the following environment variables to be set:
+The role takes AWS credentials from the environment. Use short-lived ones instead of storing IAM user keys:
 
-```bash
+- **Locally:** run `aws sso login`, then set `AWS_PROFILE` or the platform's `aws_profile`.
+- **GitHub Actions:** assume an IAM role through OIDC with [`aws-actions/configure-aws-credentials`](https://github.com/aws-actions/configure-aws-credentials). It exports `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN`, which the role picks up. The session must outlast the whole scenario, or `destroy` fails and leaves instances running.
 
- export AWS_ACCESS_KEY_ID="blahblahblahblah"
- export AWS_SECRET_ACCESS_KEY="hurpderpherpderpdpeypedpderpyderp"
- export AWS_SESSION_TOKEN="hurpderpherpderpdpeypedpderpyderpahahwhizbanglotsofstuffblablablabla"
+```yaml
+permissions:
+  contents: read
+  id-token: write
+
+steps:
+  - uses: aws-actions/configure-aws-credentials@v6
+    with:
+      role-to-assume: arn:aws:iam::123456789012:role/molecule-ci
+      role-duration-seconds: 7200
+      aws-region: us-west-2
 ```
-
-The `AWS_SESSION_TOKEN` variable is only required if you are using temporary credentials.
 
 Full role configuration options are available in the [defaults/main.yml](defaults/main.yml) file.
 

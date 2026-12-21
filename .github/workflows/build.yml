@@ -34,13 +34,23 @@ permissions:
 jobs:
   build:
     runs-on: ${{ github.event.inputs.runner-type || 'ubuntu-latest' }}
+    # The IAM role trusts these environments. Outside main and devel, AWS tests wait for a
+    # reviewer's approval.
+    environment: >-
+      ${{
+        matrix.molecule-scenario == 'ec2_platform'
+        && ((github.ref == 'refs/heads/main' || github.ref == 'refs/heads/devel') && 'Molecule CI' || 'Molecule CI Approval')
+        || null
+      }}
+    permissions:
+      contents: read
+      id-token: write  # Exchanged for short-lived AWS credentials
     strategy:
       max-parallel: 4
       matrix:
         python-version: ["3.12"]
-        molecule-scenario:
-          - default
-          - ec2_platform
+        # Pull requests from forks can't get AWS credentials
+        molecule-scenario: ${{ fromJSON(github.event.pull_request.head.repo.fork && '["default"]' || '["default", "ec2_platform"]') }}
 
     steps:
       - uses: actions/checkout@v7
@@ -66,9 +76,10 @@ jobs:
         if: ${{ matrix.molecule-scenario == 'ec2_platform' }}
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: us-east-2
+          role-to-assume: ${{ secrets.AWS_MOLECULE_ROLE_ARN }}
+          role-duration-seconds: 3600
+          mask-aws-account-id: true
+          aws-region: us-west-2
 
       - name: Test with molecule
         env:
