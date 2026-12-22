@@ -11,8 +11,9 @@
     loop_var: __ec2_platform
     label: "{{ __ec2_platform.name }}"
   amazon.aws.ec2_vpc_subnet_info:
+    profile: "{{ __ec2_platform.aws_profile | default(omit) }}"
+    region: "{{ __ec2_platform.region | default(omit) }}"
     subnet_ids: "{{ __ec2_platform.vpc_subnet_id }}"
-    region: "{{ __ec2_platform.region }}"
   register: __ec2_platform_subnet_info
 
 - name: EC2 Deprovision | Validate discovered information

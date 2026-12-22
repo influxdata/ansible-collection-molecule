@@ -34,6 +34,8 @@
       {{ {'name': __ec2_platform.image_name} }}
       {% else %}{}{% endif %}"
   amazon.aws.ec2_ami_info:
+    profile: "{{ __ec2_platform.aws_profile | default(omit) }}"
+    region: "{{ __ec2_platform.region | default(omit) }}"
     owners: "{{ __ec2_platform.image_owner }}"
     filters: "{{ __ec2_platform.image_filters | default({}) | combine(__ec2_platform_image_name_map) }}"
   register: __ec2_platform_ami_info
@@ -44,6 +46,8 @@
     loop_var: __ec2_platform
     label: "{{ __ec2_platform.name }}"
   amazon.aws.ec2_vpc_subnet_info:
+    profile: "{{ __ec2_platform.aws_profile | default(omit) }}"
+    region: "{{ __ec2_platform.region | default(omit) }}"
     subnet_ids: "{{ __ec2_platform.vpc_subnet_id }}"
   register: __ec2_platform_subnet_info
 
